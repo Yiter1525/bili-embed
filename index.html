@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilibili Discord 嵌入連結產生器</title>
+  <style>
+    :root {
+      --bg: #1e1f22;
+      --card: #2b2d31;
+      --input-bg: #1e1f22;
+      --text: #f2f3f5;
+      --muted: #949ba4;
+      --accent: #5865f2;
+      --accent-hover: #4752c4;
+      --success: #23a559;
+      --danger: #f23f42;
+      --border: #3f4147;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #dbdee1;
+      margin-bottom: 8px;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 78px;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .options {
+      margin: 14px 0 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .domain-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: #dbdee1;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .result-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+
+    .result-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .result-row input {
+      border: none;
+      background: transparent;
+      padding: 4px 0;
+      font-size: 0.95rem;
+      color: #00a8fc;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.copied {
+      background: var(--success);
+    }
+
+    .btn-secondary {
+      background: #4e5058;
+    }
+
+    .btn-secondary:hover {
+      background: #6d6f78;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      min-height: 18px;
+    }
+
+    .status.ok { color: #2dc770; }
+    .status.err { color: var(--danger); }
+    .status.info { color: var(--muted); }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .history {
+      margin-top: 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .history-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .history-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #dbdee1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .history-item button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #dbdee1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .history-item button:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bilibili → Discord 嵌入連結工具</h1>
+    <p class="subtitle">貼上 B 站影片網址（含標題或追蹤參數也行），自動抓出 BV 號並轉成可嵌入的乾淨連結。</p>
+
+    <label for="inputUrl">原始連結或文字</label>
+    <textarea id="inputUrl" placeholder="例如：【终末地强兼白银之城】 https://www.fxbilibili.com/video/BV1BhUVzuE7S/?share_source=..."></textarea>
+
+    <div class="options">
+      <div class="domain-group" id="domainGroup">
+        <div class="chip active" data-domain="fxbilibili.seria.moe">fxbilibili.seria.moe</div>
+        <div class="chip" data-domain="www.vxbilibili.com">vxbilibili.com</div>
+        <div class="chip" data-domain="www.fxbilibili.com">fxbilibili.com</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="autoCopy" />
+        轉換時自動複製
+      </label>
+    </div>
+
+    <label>轉換結果（直接丟進 Discord）</label>
+    <div class="result-box">
+      <div class="result-row">
+        <input type="text" id="outputUrl" readonly placeholder="這裡會出現轉換後的連結..." />
+        <button class="btn" id="copyBtn">複製</button>
+      </div>
+    </div>
+
+    <div class="status info" id="statusMsg">等待輸入連結或 BV 號...</div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" id="pasteBtn">貼上並轉換</button>
+      <button class="btn btn-secondary" id="clearBtn">清空</button>
+    </div>
+
+    <div class="history" id="historySection" style="display: none;">
+      <div class="history-title">
+        <span>最近轉換紀錄</span>
+        <button class="history-item" style="padding:2px 6px; cursor:pointer;" id="clearHistoryBtn">清除紀錄</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const inputEl = document.getElementById('inputUrl');
+    const outputEl = document.getElementById('outputUrl');
+    const statusEl = document.getElementById('statusMsg');
+    const copyBtn = document.getElementById('copyBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const autoCopyEl = document.getElementById('autoCopy');
+    const domainGroup = document.getElementById('domainGroup');
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    let selectedDomain = 'fxbilibili.seria.moe';
+    let history = JSON.parse(localStorage.getItem('bili_embed_history') || '[]');
+
+    function extractBV(text) {
+      const match = text.match(/(BV[a-zA-Z0-9]{10})/i);
+      if (match) {
+        // 保留原始大小寫，若前兩碼是小寫 bv 則轉成 BV
+        return 'BV' + match[1].slice(2);
+      }
+      return null;
+    }
+
+    function extractPageParam(text) {
+      const pMatch = text.match(/[?&]p=(\d+)/i);
+      return pMatch ? `?p=${pMatch[1]}` : '';
+    }
+
+    function setStatus(msg, type = 'info') {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${type}`;
+    }
+
+    function saveHistory(url) {
+      history = [url, ...history.filter(item => item !== url)].slice(0, 8);
+      localStorage.setItem('bili_embed_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        historySection.style.display = 'none';
+        return;
+      }
+      historySection.style.display = 'block';
+      historyList.innerHTML = '';
+      history.forEach(url => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        const span = document.createElement('span');
+        span.textContent = url;
+        const btn = document.createElement('button');
+        btn.textContent = '複製';
+        btn.onclick = () => copyText(url, btn);
+        div.appendChild(span);
+        div.appendChild(btn);
+        historyList.appendChild(div);
+      });
+    }
+
+    async function copyText(text, btnEl = copyBtn) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btnEl.textContent;
+        btnEl.textContent = '已複製！';
+        btnEl.classList.add('copied');
+        setStatus('已複製到剪貼簿，可以直接貼去 Discord 了。', 'ok');
+        setTimeout(() => {
+          btnEl.textContent = orig;
+          btnEl.classList.remove('copied');
+        }, 1200);
+      } catch (e) {
+        outputEl.select();
+        document.execCommand('copy');
+        setStatus('已選取連結，請按 Ctrl+C 複製。', 'info');
+      }
+    }
+
+    function convert(fromUserInput = true) {
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        outputEl.value = '';
+        setStatus('等待輸入連結或 BV 號...', 'info');
+        return;
+      }
+
+      const bv = extractBV(raw);
+      if (!bv) {
+        outputEl.value = '';
+        setStatus('找不到 BV 號（需包含 12 碼的 BVxxxxxxxxxx）。', 'err');
+        return;
+      }
+
+      const pParam = extractPageParam(raw);
+      const finalUrl = `https://${selectedDomain}/video/${bv}${pParam}`;
+      outputEl.value = finalUrl;
+      setStatus(`已擷取 ${bv}${pParam ? `（分 P：${pParam.slice(3)}）` : ''}，轉換完成。`, 'ok');
+
+      if (fromUserInput) {
+        saveHistory(finalUrl);
+        if (autoCopyEl.checked) {
+          copyText(finalUrl);
+        }
+      }
+    }
+
+    domainGroup.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      domainGroup.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      selectedDomain = chip.dataset.domain;
+      convert(false);
+    });
+
+    inputEl.addEventListener('input', () => convert(true));
+
+    copyBtn.addEventListener('click', () => copyText(outputEl.value));
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        inputEl.value = text;
+        convert(true);
+      } catch {
+        setStatus('瀏覽器阻擋自動讀取剪貼簿，請直接 Ctrl+V 貼到上方欄位。', 'err');
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      outputEl.value = '';
+      setStatus('已清空。', 'info');
+      inputEl.focus();
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      history = [];
+      localStorage.removeItem('bili_embed_history');
+      renderHistory();
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
